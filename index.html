@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>社内ナレッジ検索</title>
+<meta name="claude:search" content="No.58 社内ナレッジ検索エージェントの動きを確かめる画面。質問を入れると、調達規程や品目別ガイドなどのサンプル資料から関連箇所を出典つきで返す。顧客企業と利用者を切り替えて閲覧範囲を試し、文書台帳のCSV取り込み、同義語の編集、テスト質問の一括確認ができる。水色と白の検索ツール、社内検索、FAQ検索のデモ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;800&family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123441);--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#eaf3f2);--sub:light-dark(#4a5b64,#a9bcc3);--line:light-dark(#cfd5cd,#2b414c);--brown:light-dark(#8f4413,#e0a077);--hot:light-dark(#c30f70,#ff77b7);--on:light-dark(#fff,#0d1c24);--field:light-dark(#fff,#0d1c24);--mark:light-dark(#f9cfe3,#6b2149)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Overpass,"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+.band{padding:24px max(16px,calc((100vw - 1240px)/2))}
+.sea{background:var(--sea)}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0}
+h2{font-size:22px;line-height:1.3;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+small,.sub{font-size:14px;color:var(--sub)}
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+button.main{background:var(--hot);border-color:var(--hot);color:var(--on);font-weight:700}
+nav button{border-color:transparent}
+nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--ink);border-radius:4px;background:var(--field)}
+input[type=checkbox]{width:20px;min-height:20px;margin:0;accent-color:var(--hot)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:block;font-size:14px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ask input{font-size:19px;min-height:54px}
+.ask button{padding-inline:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-top:14px}
+.chk{display:flex;gap:8px;align-items:center;align-self:end;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{font-size:14px;padding:4px 12px;background:var(--bg);border-color:transparent}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}
+summary::before{content:"＋"}details[open]>summary::before{content:"－"}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px}
+.cols section{margin-bottom:32px}
+.answer{list-style:none;margin:0;padding:0;font-size:18px}
+.answer li{padding:8px 0;border-bottom:1px solid var(--line)}
+.none{font-size:22px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-size:14px;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}
+.nw{white-space:nowrap}
+.scroll{overflow-x:auto}
+.layer{color:var(--brown);font-weight:700}
+.old{color:var(--hot);font-weight:700}
+blockquote{margin:0 0 20px;padding:0}
+blockquote cite{font-style:normal;font-weight:700;display:block}
+blockquote p{margin:4px 0;font-size:17px}
+mark{background:var(--mark);color:inherit;padding:0 1px}
+ul{padding-inline-start:1.3em;margin:0}
+.acts+small{display:block;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{margin-bottom:10px;font-size:14px}
+.bar span{display:flex;justify-content:space-between}
+.bar i{display:block;height:12px;background:var(--brown);min-width:2px}
+.bar:last-child i{background:var(--hot)}
+.word{margin:0 0 8px;font-size:15px}
+.pass{color:light-dark(#1d6b3a,#7fd6a0);font-weight:700}
+textarea{min-height:220px;line-height:1.6}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:32px}
+#ledger table{min-width:900px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr);gap:40px}}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--sub);font-size:14px}}
+@media(max-width:480px){.ask{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band sea top">
+  <h1>社内ナレッジ検索</h1>
+  <nav id="nav" aria-label="画面">
+    <button data-v="search">検索</button><button data-v="docs">文書台帳</button><button data-v="dict">同義語・確認先</button><button data-v="tests">テスト</button>
+  </nav>
+</header>
+
+<main>
+<div id="v-search">
+  <form id="form" class="band sea">
+    <div class="ask"><input id="q" type="search" aria-label="質問" placeholder="例：相見積は何社から取ればよい？" autocomplete="off"><button class="main">検索</button></div>
+    <div class="grid">
+      <label>顧客企業<select id="tenant"></select></label>
+      <label>利用者<select id="role"></select></label>
+      <label>呼び出し元<select id="caller"></select></label>
+    </div>
+    <div class="chips" id="chips" aria-label="質問の例"></div>
+    <details id="more"><summary>条件を絞る</summary>
+      <div class="grid" style="margin-top:0">
+        <label>区分<select id="layer"></select></label>
+        <label>文書の種類<select id="doc_type"></select></label>
+        <label>品目カテゴリ<select id="category"></select></label>
+        <label>所管部門<select id="owner_dept"></select></label>
+        <label>改定日（から）<input id="from" type="date"></label>
+        <label>改定日（まで）<input id="to" type="date"></label>
+        <label class="chk"><input id="old" type="checkbox">廃止文書も含める</label>
+        <button type="button" id="clear" style="align-self:end">条件を外す</button>
+      </div>
+    </details>
+  </form>
+  <div class="band cols">
+    <div id="result" aria-live="polite"></div>
+    <aside id="how"></aside>
+  </div>
+</div>
+
+<div id="v-docs" class="band" hidden>
+  <h2>文書台帳</h2>
+  <p id="ledger-note"></p>
+  <div class="acts" style="margin-bottom:16px">
+    <input id="find" type="search" aria-label="台帳を絞り込む" placeholder="文書名・タグ・本文で絞り込む" style="flex:1 1 260px;width:auto">
+    <button id="csv">CSVをコピー</button><button id="reset">サンプルに戻す</button>
+  </div>
+  <details id="imp"><summary>自社の台帳を取り込む</summary>
+    <p>1行目は列名（doc_id, title, layer …）にします。Excelの表をそのまま貼り付けることもできます。取り込むと今の台帳と入れ替わります。内容はこの画面の中だけで使い、どこにも送信・保存しません。</p>
+    <label>CSVファイル（UTF-8 または Shift_JIS）<input id="file" type="file" accept=".csv,.tsv,.txt"></label>
+    <label style="margin-top:12px">または貼り付け<textarea id="paste" style="min-height:120px"></textarea></label>
+    <button class="main" id="load" style="margin:8px 0 12px">取り込む</button>
+  </details>
+  <div id="imp-msg" role="status"></div>
+  <div class="scroll" id="ledger" tabindex="0" aria-label="文書台帳の表"></div>
+</div>
+
+<div id="v-dict" class="band" hidden>
+  <div class="two">
+    <div><h2>同義語</h2><p class="sub">1行に1組。「／」で区切ります。変更はすぐ検索に反映されます。</p><textarea id="syn" aria-label="同義語" style="min-height:360px"></textarea></div>
+    <div><h2>確認先（所管部門）</h2><p class="sub">資料が見つからないときに示す部門です。「部門名：言葉, 言葉」の形で書きます。どれにも当てはまらなければ、台帳で最も多くの社内規程を持つ部門を示します。</p><textarea id="con" aria-label="確認先" style="min-height:360px"></textarea></div>
+  </div>
+</div>
+
+<div id="v-tests" class="band" hidden>
+  <h2 id="t-head"></h2>
+  <p class="sub">仕様書のテスト質問4件と、注意・ルールの確認6件です。台帳を取り込んだ後も、サンプルの台帳と今の同義語・確認先で判定します。</p>
+  <table class="stack" id="t-table"></table>
+</div>
+</main>
+
+<footer class="band sub">会社名・取引・金額はすべて架空のサンプルです。検索はAIを使わず、語の一致と同義語で行います。閲覧範囲の除外もこの画面の中で動く確認用のため、本番ではサーバー側で除外してください。</footer>
+
+<script src="prompt.js"></script>
+<script src="data.js"></script>
+<script src="search.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
